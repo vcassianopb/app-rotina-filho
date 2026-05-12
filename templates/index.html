@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Rotina do Bebê</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        :root { --refeicao: #ff7675; --sono: #6c5ce7; --atividade: #55efc4; --agenda: #fdcb6e; --bg: #f8f9fa; }
+        body { background-color: var(--bg); font-family: 'Segoe UI', sans-serif; padding-bottom: 80px; }
+        
+        /* Navegação Inferior */
+        .nav-bottom { position: fixed; bottom: 0; left: 0; right: 0; background: white; display: flex; border-top: 1px solid #ddd; height: 65px; z-index: 1000; }
+        .nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; border: none; background: none; color: #636e72; font-size: 0.8rem; }
+        .nav-item.active { color: #2d3436; font-weight: bold; border-top: 3px solid #2d3436; }
+
+        .header { background: white; padding: 15px; border-bottom: 1px solid #eee; margin-bottom: 15px; }
+        .profile-selector { display: flex; justify-content: center; gap: 8px; }
+        .btn-profile { border: 1px solid #ddd; background: white; padding: 4px 12px; border-radius: 20px; font-size: 0.75rem; }
+        .btn-profile.active { background: #2d3436; color: white; }
+
+        .card-btn { height: 85px; border-radius: 18px; border: none; color: white; font-weight: 600; width: 100%; font-size: 0.9rem; margin-bottom: 10px; }
+        .refeicao { background: var(--refeicao); } .sono { background: var(--sono); } .atividade { background: var(--atividade); }
+
+        .history-card { background: white; border-radius: 12px; padding: 12px; margin-bottom: 8px; border-left: 5px solid #ddd; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .view-section { display: none; }
+        .view-section.active { display: block; }
+    </style>
+</head>
+<body>
+
+    <div class="header text-center">
+        <h5 class="mb-2">🍼 App do Filho</h5>
+        <div class="profile-selector">
+            <button id="btn-pai" class="btn-profile" onclick="setProfile('Pai')">🧔 Pai</button>
+            <button id="btn-mae" class="btn-profile" onclick="setProfile('Mãe')">👩 Mãe</button>
+        </div>
+    </div>
+
+    <div id="view-rotina" class="view-section active container">
+        <div class="row g-2 mb-3">
+            <div class="col-4"><button class="card-btn refeicao" data-bs-toggle="modal" data-bs-target="#modalRefeicao">🍲<br>Refeição</button></div>
+            <div class="col-4"><button class="card-btn sono" data-bs-toggle="modal" data-bs-target="#modalSono">🌙<br>Sono</button></div>
+            <div class="col-4"><button class="card-btn atividade" data-bs-toggle="modal" data-bs-target="#modalAtividade">📝<br>Atividade</button></div>
+        </div>
+
+        <div class="d-flex align-items-center justify-content-between mb-3 bg-white p-2 rounded shadow-sm">
+            <label class="small fw-bold">Histórico do dia:</label>
+            <input type="date" id="filtro-data" class="form-control form-control-sm w-auto" value="{{ data_atual }}" onchange="filtrarPorData()">
+        </div>
+
+        {% for reg in registros %}
+        <div class="history-card" style="border-left-color: {% if reg.categorias.nome == 'Refeição' %}var(--refeicao){% elif 'Son' in reg.categorias.nome %}var(--sono){% else %}var(--atividade){% endif %}">
+            <strong>{{ reg.observacao if reg.observacao else reg.categorias.nome }}</strong>
+            {% if reg.quantidade %}<span class="badge bg-light text-dark">{{ reg.quantidade }}</span>{% endif %}
+            <small class="text-muted d-block">
+                {% if reg.hora_inicio %} {{ reg.hora_inicio[:5] }} {% if reg.hora_fim %}- {{ reg.hora_fim[:5] }}{% endif %}
+                {% else %} às {{ reg.criado_em[11:16] }} {% endif %} • {{ reg.responsavel }}
+            </small>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div id="view-eventos" class="view-section container">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="mb-0">🗓️ Próximos Eventos</h5>
+            <button class="btn btn-dark btn-sm" data-bs-toggle="modal" data-bs-target="#modalFormEvento" onclick="limparFormEvento()">+ Novo</button>
+        </div>
+
+        {% for eve in eventos %}
+        <div class="history-card" style="border-left-color: var(--agenda)">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <strong>{{ eve.titulo }}</strong><br>
+                    <small class="text-muted">{{ eve.data_evento[8:10] }}/{{ eve.data_evento[5:7] }} às {{ eve.hora_evento[:5] }}</small>
+                </div>
+                <div>
+                    <button class="btn btn-sm" onclick="editarEvento('{{ eve.id }}', '{{ eve.titulo }}', '{{ eve.data_evento }}', '{{ eve.hora_evento }}')">✏️</button>
+                    <button class="btn btn-sm text-danger" onclick="deletarEvento('{{ eve.id }}')">🗑️</button>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="nav-bottom">
+        <button id="nav-rotina" class="nav-item active" onclick="switchView('rotina')">🕒<br>Rotina</button>
+        <button id="nav-eventos" class="nav-item" onclick="switchView('eventos')">📅<br>Eventos</button>
+    </div>
+
+    <div class="modal fade" id="modalFormEvento" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header"><h6>Registrar Evento</h6></div>
+                <div class="modal-body">
+                    <input type="hidden" id="edit_id">
+                    <input type="text" id="eve_titulo" class="form-control mb-3" placeholder="Ex: Consulta, Vacina...">
+                    <div class="row">
+                        <div class="col-7"><input type="date" id="eve_data" class="form-control"></div>
+                        <div class="col-5"><input type="time" id="eve_hora" class="form-control"></div>
+                    </div>
+                </div>
+                <div class="modal-footer"><button class="btn btn-primary w-100" onclick="salvarEvento()">Salvar</button></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let currentProfile = localStorage.getItem('userProfile') || 'Pai';
+        function setProfile(p) { currentProfile = p; localStorage.setItem('userProfile', p); location.reload(); }
+        document.getElementById('btn-pai').classList.toggle('active', currentProfile === 'Pai');
+        document.getElementById('btn-mae').classList.toggle('active', currentProfile === 'Mãe');
+
+        function switchView(view) {
+            document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            document.getElementById(`view-${view}`).classList.add('active');
+            document.getElementById(`nav-${view}`).classList.add('active');
+            localStorage.setItem('activeView', view);
+        }
+
+        // Lembrar a aba ativa ao recarregar
+        const savedView = localStorage.getItem('activeView') || 'rotina';
+        switchView(savedView);
+
+        function filtrarPorData() {
+            window.location.href = `/?data=${document.getElementById('filtro-data').value}`;
+        }
+
+        function limparFormEvento() {
+            document.getElementById('edit_id').value = '';
+            document.getElementById('eve_titulo').value = '';
+        }
+
+        function editarEvento(id, titulo, data, hora) {
+            document.getElementById('edit_id').value = id;
+            document.getElementById('eve_titulo').value = titulo;
+            document.getElementById('eve_data').value = data;
+            document.getElementById('eve_hora').value = hora;
+            new bootstrap.Modal(document.getElementById('modalFormEvento')).show();
+        }
+
+        function salvarEvento() {
+            const id = document.getElementById('edit_id').value;
+            const dados = {
+                titulo: document.getElementById('eve_titulo').value,
+                data_evento: document.getElementById('eve_data').value,
+                hora_evento: document.getElementById('eve_hora').value,
+                responsavel: currentProfile
+            };
+            fetch(id ? `/evento?id=${id}` : '/evento', {
+                method: id ? 'PUT' : 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(dados)
+            }).then(() => location.reload());
+        }
+
+        function deletarEvento(id) {
+            if(confirm("Excluir evento?")) {
+                fetch(`/evento?id=${id}`, { method: 'DELETE' }).then(() => location.reload());
+            }
+        }
+    </script>
+</body>
+</html>
