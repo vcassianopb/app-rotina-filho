@@ -22,7 +22,12 @@
         .card-btn { height: 85px; border-radius: 18px; border: none; color: white; font-weight: 600; width: 100%; font-size: 0.9rem; }
         .refeicao { background: var(--refeicao); } .sono { background: var(--sono); } .atividade { background: var(--atividade); }
 
+        /* AJUSTE DE ALINHAMENTO DO CARD */
         .history-card { background: white; border-radius: 12px; padding: 12px; margin-bottom: 8px; border-left: 5px solid #ddd; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .card-content { display: flex; justify-content: space-between; align-items: center; width: 100%; }
+        .card-text { flex: 1; padding-right: 10px; }
+        .card-actions { display: flex; flex-direction: column; gap: 5px; align-items: center; min-width: 35px; }
+
         .view-section { display: none; }
         .view-section.active { display: block; }
         
@@ -32,7 +37,7 @@
 <body>
 
     <div class="header text-center">
-        <h5 class="mb-2">🍼 App do Filho</h5>
+        <h5 class="mb-2">🧸 App do Filho</h5>
         <div class="profile-selector">
             <button id="btn-pai" class="btn-profile" onclick="setProfile('Pai')">🧔 Pai</button>
             <button id="btn-mae" class="btn-profile" onclick="setProfile('Mãe')">👩 Mãe</button>
@@ -50,8 +55,8 @@
 
         {% for reg in registros %}
         <div class="history-card" style="border-left-color: {% if reg.categorias.nome == 'Refeição' %}var(--refeicao){% elif 'Son' in reg.categorias.nome %}var(--sono){% else %}var(--atividade){% endif %}">
-            <div class="d-flex justify-content-between align-items-start">
-                <div>
+            <div class="card-content">
+                <div class="card-text">
                     <strong>{{ reg.observacao if reg.observacao else reg.categorias.nome }}</strong>
                     {% if reg.quantidade %}<span class="badge bg-light text-dark ms-1">{{ reg.quantidade }}</span>{% endif %}
                     <small class="text-muted d-block mt-1">
@@ -59,9 +64,9 @@
                         {% else %} às {{ reg.criado_em[11:16] }}{% endif %} • {{ reg.responsavel }}
                     </small>
                 </div>
-                <div>
-                    <button class="btn btn-sm border-0" onclick="editarRotina('{{ reg.id }}', '{{ reg.categoria_id }}', '{{ reg.observacao }}', '{{ reg.quantidade }}', '{{ reg.hora_inicio }}', '{{ reg.hora_fim }}')">✏️</button>
-                    <button class="btn btn-sm text-danger border-0" onclick="deletarRegistro('{{ reg.id }}')">🗑️</button>
+                <div class="card-actions">
+                    <button class="btn btn-sm p-0 border-0" onclick="editarRotina('{{ reg.id }}', '{{ reg.categoria_id }}', '{{ reg.observacao }}', '{{ reg.quantidade }}', '{{ reg.hora_inicio }}', '{{ reg.hora_fim }}')">✏️</button>
+                    <button class="btn btn-sm p-0 text-danger border-0" onclick="deletarRegistro('{{ reg.id }}')">🗑️</button>
                 </div>
             </div>
         </div>
@@ -75,11 +80,14 @@
         </div>
         {% for eve in eventos %}
         <div class="history-card" style="border-left-color: var(--agenda)">
-            <div class="d-flex justify-content-between">
-                <div><strong>{{ eve.titulo }}</strong><br><small class="text-muted">{{ eve.data_evento[8:10] }}/{{ eve.data_evento[5:7] }} às {{ eve.hora_evento[:5] }}</small></div>
-                <div>
-                    <button class="btn btn-sm" onclick="editarEvento('{{ eve.id }}', '{{ eve.titulo }}', '{{ eve.data_evento }}', '{{ eve.hora_evento }}')">✏️</button>
-                    <button class="btn btn-sm text-danger" onclick="deletarEvento('{{ eve.id }}')">🗑️</button>
+            <div class="card-content">
+                <div class="card-text">
+                    <strong>{{ eve.titulo }}</strong><br>
+                    <small class="text-muted">{{ eve.data_evento[8:10] }}/{{ eve.data_evento[5:7] }} às {{ eve.hora_evento[:5] }}</small>
+                </div>
+                <div class="card-actions">
+                    <button class="btn btn-sm p-0" onclick="editarEvento('{{ eve.id }}', '{{ eve.titulo }}', '{{ eve.data_evento }}', '{{ eve.hora_evento }}')">✏️</button>
+                    <button class="btn btn-sm p-0 text-danger" onclick="deletarEvento('{{ eve.id }}')">🗑️</button>
                 </div>
             </div>
         </div>
@@ -100,13 +108,37 @@
         <button id="nav-chat" class="nav-item" onclick="switchView('chat')">💬<br>Chat</button>
     </div>
 
-    <div class="modal fade" id="modalRefeicao" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h5>🍲 Refeição</h5></div><div class="modal-body"><input type="hidden" id="edit_reg_id_ref"><input type="text" id="ref_obs" class="form-control mb-2" placeholder="O que comeu?"><div class="row"><div class="col-6"><label>Hora:</label><input type="time" id="ref_hora" class="form-control"></div><div class="col-6"><label>Quanto:</label><input type="text" id="ref_qtd" class="form-control" placeholder="Ex: 150ml"></div></div></div><div class="modal-footer"><button class="btn btn-primary w-100" onclick="salvarRefeicao()">Salvar</button></div></div></div></div>
+    <div class="modal fade" id="modalRefeicao" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header"><h5>🍲 Refeição</h5></div>
+                <div class="modal-body">
+                    <input type="hidden" id="edit_reg_id_ref">
+                    <input type="text" id="ref_obs" class="form-control mb-2" placeholder="O que comeu?">
+                    <div class="row">
+                        <div class="col-6"><label>Hora:</label><input type="time" id="ref_hora" class="form-control"></div>
+                        <div class="col-6">
+                            <label>Quanto:</label>
+                            <select id="ref_qtd" class="form-select">
+                                <option value="Regular">Regular</option>
+                                <option value="Pouco">Pouco</option>
+                                <option value="Muito">Muito</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer"><button class="btn btn-primary w-100" onclick="salvarRefeicao()">Salvar</button></div>
+            </div>
+        </div>
+    </div>
+
     <div class="modal fade" id="modalSono" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h5>🌙 Sono</h5></div><div class="modal-body"><input type="hidden" id="edit_reg_id_sono"><select id="sono_obs" class="form-select mb-2"><option value="Soneca">Soneca</option><option value="Sono Noturno">Sono Noturno</option></select><div class="row"><div class="col-6"><label>Dormiu:</label><input type="time" id="sono_inicio" class="form-control"></div><div class="col-6"><label>Acordou:</label><input type="time" id="sono_fim" class="form-control"></div></div></div><div class="modal-footer"><button class="btn btn-primary w-100" onclick="salvarSono()">Salvar</button></div></div></div></div>
     <div class="modal fade" id="modalAtividade" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h5>📝 Atividade</h5></div><div class="modal-body"><input type="hidden" id="edit_reg_id_ativ"><input type="text" id="ativ_obs" class="form-control mb-2" placeholder="Descrição"><input type="time" id="ativ_hora" class="form-control"></div><div class="modal-footer"><button class="btn btn-primary w-100" onclick="salvarAtividade()">Salvar</button></div></div></div></div>
     <div class="modal fade" id="modalFormEvento" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h6>Agenda</h6></div><div class="modal-body"><input type="hidden" id="edit_id"><input type="text" id="eve_titulo" class="form-control mb-2" placeholder="Título"><div class="row"><div class="col-7"><input type="date" id="eve_data" class="form-control"></div><div class="col-5"><input type="time" id="eve_hora" class="form-control"></div></div></div><div class="modal-footer"><button class="btn btn-primary w-100" onclick="salvarEvento()">Salvar</button></div></div></div></div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
+        // TODO O JAVASCRIPT PERMANECE IGUAL
         let currentProfile = localStorage.getItem('userProfile') || 'Pai';
         function setProfile(p) { currentProfile = p; localStorage.setItem('userProfile', p); location.reload(); }
         document.getElementById('btn-pai').classList.toggle('active', currentProfile === 'Pai');
@@ -126,7 +158,7 @@
         
         function limparReg(prefix) {
             document.getElementById(`edit_reg_id_${prefix}`).value = '';
-            if(prefix === 'ref') { document.getElementById('ref_obs').value = ''; document.getElementById('ref_qtd').value = ''; setTime('ref_hora'); }
+            if(prefix === 'ref') { document.getElementById('ref_obs').value = ''; document.getElementById('ref_qtd').value = 'Regular'; setTime('ref_hora'); }
             if(prefix === 'ativ') { document.getElementById('ativ_obs').value = ''; setTime('ativ_hora'); }
             if(prefix === 'sono') { document.getElementById('sono_obs').value = 'Soneca'; document.getElementById('sono_inicio').value = ''; document.getElementById('sono_fim').value = ''; }
         }
