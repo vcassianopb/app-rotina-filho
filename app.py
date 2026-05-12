@@ -32,9 +32,16 @@ def index():
                            eventos=res_eve.data,
                            data_atual=data_selecionada)
 
-@app.route('/registrar', methods=['POST'])
+@app.route('/registrar', methods=['POST', 'DELETE', 'PUT'])
 def registrar():
-    supabase.table('registros').insert(request.json).execute()
+    if request.method == 'POST':
+        supabase.table('registros').insert(request.json).execute()
+    elif request.method == 'PUT':
+        id_reg = request.args.get('id')
+        supabase.table('registros').update(request.json).eq('id', id_reg).execute()
+    elif request.method == 'DELETE':
+        id_reg = request.args.get('id')
+        supabase.table('registros').delete().eq('id', id_reg).execute()
     return jsonify({"status": "sucesso"})
 
 @app.route('/evento', methods=['POST', 'DELETE', 'PUT'])
@@ -48,5 +55,14 @@ def gerenciar_evento():
         supabase.table('eventos').delete().eq('id', id_eve).execute()
     return jsonify({"status": "ok"})
 
+@app.route('/chat', methods=['GET', 'POST'])
+def gerenciar_chat():
+    if request.method == 'POST':
+        supabase.table('mensagens').insert(request.json).execute()
+        return jsonify({"status": "enviado"})
+    else:
+        res = supabase.table('mensagens').select("*").order('criado_em', desc=True).limit(50).execute()
+        return jsonify(res.data)
+
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=5000, debug=True)
+    app.run(host='0.0.0.0', port=5000)
