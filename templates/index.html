@@ -9,7 +9,6 @@
         :root { --refeicao: #ff7675; --sono: #6c5ce7; --atividade: #55efc4; --agenda: #fdcb6e; --bg: #f8f9fa; }
         body { background-color: var(--bg); font-family: 'Segoe UI', sans-serif; padding-bottom: 80px; }
         
-        /* Navegação Inferior */
         .nav-bottom { position: fixed; bottom: 0; left: 0; right: 0; background: white; display: flex; border-top: 1px solid #ddd; height: 65px; z-index: 1000; }
         .nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; border: none; background: none; color: #636e72; font-size: 0.8rem; }
         .nav-item.active { color: #2d3436; font-weight: bold; border-top: 3px solid #2d3436; }
@@ -88,6 +87,61 @@
         <button id="nav-eventos" class="nav-item" onclick="switchView('eventos')">📅<br>Eventos</button>
     </div>
 
+    <div class="modal fade" id="modalRefeicao" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header"><h5>🍲 Refeição</h5></div>
+                <div class="modal-body">
+                    <input type="text" id="ref_obs" class="form-control mb-2" placeholder="O que comeu?">
+                    <div class="row">
+                        <div class="col-6"><label>Horário:</label><input type="time" id="ref_hora" class="form-control"></div>
+                        <div class="col-6"><label>Quanto:</label>
+                            <select id="ref_qtd" class="form-select">
+                                <option value="Regular">Regular</option>
+                                <option value="Pouco">Pouco</option>
+                                <option value="Muito">Muito</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer"><button class="btn btn-primary w-100" onclick="salvarRefeicao()">Salvar</button></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="modalSono" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header"><h5>🌙 Sono / Soneca</h5></div>
+                <div class="modal-body">
+                    <select id="sono_obs" class="form-select mb-2">
+                        <option value="Soneca">Soneca</option>
+                        <option value="Sono Noturno">Sono Noturno</option>
+                    </select>
+                    <div class="row">
+                        <div class="col-6"><label>Dormiu:</label><input type="time" id="sono_inicio" class="form-control"></div>
+                        <div class="col-6"><label>Acordou:</label><input type="time" id="sono_fim" class="form-control"></div>
+                    </div>
+                </div>
+                <div class="modal-footer"><button class="btn btn-primary w-100" onclick="salvarSono()">Salvar</button></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="modalAtividade" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header"><h5>📝 Atividade Escolar</h5></div>
+                <div class="modal-body">
+                    <input type="text" id="ativ_obs" class="form-control mb-2" placeholder="Descrição da atividade">
+                    <label>Horário:</label>
+                    <input type="time" id="ativ_hora" class="form-control">
+                </div>
+                <div class="modal-footer"><button class="btn btn-primary w-100" onclick="salvarAtividade()">Salvar</button></div>
+            </div>
+        </div>
+    </div>
+
     <div class="modal fade" id="modalFormEvento" tabindex="-1">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
@@ -120,18 +174,40 @@
             localStorage.setItem('activeView', view);
         }
 
-        // Lembrar a aba ativa ao recarregar
         const savedView = localStorage.getItem('activeView') || 'rotina';
         switchView(savedView);
 
-        function filtrarPorData() {
-            window.location.href = `/?data=${document.getElementById('filtro-data').value}`;
+        // Preencher hora atual automaticamente nos modais
+        function setAtualTime(id) {
+            const agora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', hour12: false });
+            document.getElementById(id).value = agora;
         }
 
-        function limparFormEvento() {
-            document.getElementById('edit_id').value = '';
-            document.getElementById('eve_titulo').value = '';
+        document.getElementById('modalRefeicao').addEventListener('shown.bs.modal', () => setAtualTime('ref_hora'));
+        document.getElementById('modalAtividade').addEventListener('shown.bs.modal', () => setAtualTime('ativ_hora'));
+
+        function salvarRefeicao() {
+            enviarDados('1', document.getElementById('ref_obs').value || "Refeição", document.getElementById('ref_qtd').value, document.getElementById('ref_hora').value, null);
         }
+
+        function salvarSono() {
+            enviarDados('2', document.getElementById('sono_obs').value, null, document.getElementById('sono_inicio').value, document.getElementById('sono_fim').value);
+        }
+
+        function salvarAtividade() {
+            enviarDados('4', document.getElementById('ativ_obs').value || "Atividade Escolar", null, document.getElementById('ativ_hora').value, null);
+        }
+
+        function enviarDados(catId, obs, qtd, ini, fim) {
+            fetch('/registrar', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ categoria_id: catId, responsavel: currentProfile, observacao: obs, quantidade: qtd, hora_inicio: ini, hora_fim: fim })
+            }).then(() => location.reload());
+        }
+
+        function filtrarPorData() { window.location.href = `/?data=${document.getElementById('filtro-data').value}`; }
+        function limparFormEvento() { document.getElementById('edit_id').value = ''; document.getElementById('eve_titulo').value = ''; }
 
         function editarEvento(id, titulo, data, hora) {
             document.getElementById('edit_id').value = id;
@@ -143,24 +219,11 @@
 
         function salvarEvento() {
             const id = document.getElementById('edit_id').value;
-            const dados = {
-                titulo: document.getElementById('eve_titulo').value,
-                data_evento: document.getElementById('eve_data').value,
-                hora_evento: document.getElementById('eve_hora').value,
-                responsavel: currentProfile
-            };
-            fetch(id ? `/evento?id=${id}` : '/evento', {
-                method: id ? 'PUT' : 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify(dados)
-            }).then(() => location.reload());
+            const dados = { titulo: document.getElementById('eve_titulo').value, data_evento: document.getElementById('eve_data').value, hora_evento: document.getElementById('eve_hora').value, responsavel: currentProfile };
+            fetch(id ? `/evento?id=${id}` : '/evento', { method: id ? 'PUT' : 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(dados) }).then(() => location.reload());
         }
 
-        function deletarEvento(id) {
-            if(confirm("Excluir evento?")) {
-                fetch(`/evento?id=${id}`, { method: 'DELETE' }).then(() => location.reload());
-            }
-        }
+        function deletarEvento(id) { if(confirm("Excluir evento?")) { fetch(`/evento?id=${id}`, { method: 'DELETE' }).then(() => location.reload()); } }
     </script>
 </body>
 </html>
