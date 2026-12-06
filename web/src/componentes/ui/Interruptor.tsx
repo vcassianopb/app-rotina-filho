@@ -5,10 +5,12 @@ export function Interruptor({
   rotulo,
   ligado,
   aoMudar,
+  desativado,
 }: {
   rotulo: string;
   ligado: boolean;
   aoMudar: (ligado: boolean) => void;
+  desativado?: boolean;
 }) {
   return (
     <button
@@ -16,7 +18,8 @@ export function Interruptor({
       role="switch"
       aria-checked={ligado}
       onClick={() => aoMudar(!ligado)}
-      className="flex h-12 w-full items-center justify-between gap-3 rounded-xl border border-borda bg-cartao px-3.5 text-left"
+      disabled={desativado}
+      className="flex h-12 disabled:opacity-60 w-full items-center justify-between gap-3 rounded-xl border border-borda bg-cartao px-3.5 text-left"
     >
       <span className="text-[15px] font-medium">{rotulo}</span>
       <span

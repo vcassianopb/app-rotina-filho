@@ -1,16 +1,22 @@
 import { Moon, Shapes, UtensilsCrossed } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
-import { duracaoCurta, haQuanto, horaDe } from '@/lib/datas';
+import { duracaoCurta, horaDe, minutosEntre } from '@/lib/datas';
 import type { ResumoDia as Resumo } from '@/lib/resumo';
 
 /** Três quadros no topo: refeições, sono e atividades do dia. */
 export function ResumoDia({ resumo, ehHoje, agora }: { resumo: Resumo; ehHoje: boolean; agora: Date }) {
-  const quando = (iso: string) => (ehHoje ? haQuanto(iso, agora) : `às ${horaDe(iso)}`);
+  // Versão curta de "há quanto tempo" para caber no quadro: "há 2h57"
+  const haPouco = (iso: string) => {
+    const min = minutosEntre(iso, agora);
+    if (min < 1) return 'agora';
+    return min >= 24 * 60 ? 'há +1 dia' : `há ${duracaoCurta(min)}`;
+  };
+  const quando = (iso: string) => (ehHoje ? haPouco(iso) : `às ${horaDe(iso)}`);
 
   let detalheSono = resumo.sonos === 0 ? 'nenhum' : resumo.sonos === 1 ? '1 vez' : `${resumo.sonos} vezes`;
   if (resumo.dormindoDesde) detalheSono = 'dormindo agora';
-  else if (ehHoje && resumo.acordouEm) detalheSono = `acordou ${haQuanto(resumo.acordouEm, agora)}`;
+  else if (ehHoje && resumo.acordouEm) detalheSono = `acordou ${haPouco(resumo.acordouEm)}`;
 
   return (
     <div className="grid grid-cols-3 gap-2.5">

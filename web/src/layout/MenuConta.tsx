@@ -2,6 +2,7 @@ import { KeyRound, LogOut } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { useAutenticacao } from '@/auth/Autenticacao';
+import { OpcaoNotificacoes } from '@/componentes/Notificacoes';
 import { Botao } from '@/componentes/ui/Botao';
 import { Campo } from '@/componentes/ui/Campo';
 import { Confirmacao } from '@/componentes/ui/Confirmacao';
@@ -58,6 +59,8 @@ export function MenuConta() {
           />
         ) : (
           <div className="mt-6 flex flex-col gap-2">
+            <OpcaoNotificacoes />
+            <div className="h-2" />
             <Botao variante="secundario" className="justify-start" onClick={() => setTrocando(true)}>
               <KeyRound className="size-5 text-tinta-suave" aria-hidden />
               Trocar senha

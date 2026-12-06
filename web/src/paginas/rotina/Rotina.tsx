@@ -2,6 +2,7 @@ import { CalendarDays, ClipboardList } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { ErroCarregar } from '@/componentes/Erro';
+import { ConviteNotificacoes } from '@/componentes/Notificacoes';
 import { Vazio } from '@/componentes/Vazio';
 import { cn } from '@/lib/cn';
 import { useEventos, usePerfis, useRegistros } from '@/lib/consultas';
@@ -34,6 +35,8 @@ export function PaginaRotina() {
 
   return (
     <div className="flex flex-col gap-5">
+      <ConviteNotificacoes />
+
       <BarraData dia={dia} aoMudar={setDia} />
 
       {/* Ações rápidas */}

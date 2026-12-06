@@ -32,6 +32,8 @@ export default defineConfig({
         // Só os arquivos do app ficam guardados no celular, nunca os dados do banco.
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         navigateFallbackDenylist: [/^\/auth/],
+        // Recebe as notificações (public/push-sw.js)
+        importScripts: ['push-sw.js'],
       },
     }),
   ],

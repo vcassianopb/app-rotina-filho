@@ -204,3 +204,54 @@ describe('fotos na conversa', () => {
     expect(b.allowed_mime_types).toContain('image/jpeg');
   });
 });
+
+describe('notificações', () => {
+  const aparelho = (endpoint: string) => ({
+    p_endpoint: endpoint,
+    p_p256dh: 'chave',
+    p_auth: 'segredo',
+    p_aparelho: 'iPhone',
+  });
+  const registrar = (db: Awaited<ReturnType<typeof novoBanco>>, usuario: string, endpoint: string) =>
+    db.como(usuario, `select public.registrar_aparelho($1, $2, $3, $4)`, Object.values(aparelho(endpoint)));
+
+  it('cada um registra o próprio celular e só vê os seus', async () => {
+    const db = await novoBanco();
+    await registrar(db, USUARIOS.pai, 'https://push/pai');
+    await registrar(db, USUARIOS.mae, 'https://push/mae');
+    const doPai = await db.como(USUARIOS.pai, `select endpoint, perfil_id from public.assinaturas_push`);
+    expect(doPai).toEqual([{ endpoint: 'https://push/pai', perfil_id: USUARIOS.pai }]);
+    await expect(
+      db.como(USUARIOS.pai, `insert into public.assinaturas_push (perfil_id, endpoint, p256dh, auth) values ($1, 'x', 'a', 'b')`, [
+        USUARIOS.mae,
+      ]),
+    ).rejects.toThrow(/permission denied/);
+  });
+
+  it('mesmo celular com outro login passa a ser de quem entrou; registrar de novo não duplica', async () => {
+    const db = await novoBanco();
+    await registrar(db, USUARIOS.pai, 'https://push/celular');
+    await registrar(db, USUARIOS.pai, 'https://push/celular');
+    await registrar(db, USUARIOS.mae, 'https://push/celular');
+    const todos = await db.sql(`select perfil_id from public.assinaturas_push`);
+    expect(todos).toEqual([{ perfil_id: USUARIOS.mae }]);
+  });
+
+  it('remover só tira o próprio; quem não é da família não registra', async () => {
+    const db = await novoBanco();
+    await registrar(db, USUARIOS.mae, 'https://push/mae');
+    await db.como(USUARIOS.pai, `select public.remover_aparelho('https://push/mae')`);
+    expect(await db.sql(`select * from public.assinaturas_push`)).toHaveLength(1);
+    await db.como(USUARIOS.mae, `select public.remover_aparelho('https://push/mae')`);
+    expect(await db.sql(`select * from public.assinaturas_push`)).toHaveLength(0);
+    await expect(registrar(db, USUARIOS.estranho, 'https://push/x')).rejects.toThrow(/não tem acesso/);
+    await expect(registrar(db, null as unknown as string, 'https://push/x')).rejects.toThrow(/permission denied/);
+  });
+
+  it('sem pg_net/Vault o aviso não atrapalha salvar', async () => {
+    const db = await novoBanco();
+    const r = await db.registro();
+    expect(r.id).toBeDefined();
+    await db.como(USUARIOS.pai, `insert into public.mensagens (texto) values ('oi')`);
+  });
+});

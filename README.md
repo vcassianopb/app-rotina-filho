@@ -10,6 +10,9 @@ App da família para acompanhar a rotina do bebê, feito para usar no celular
 - **Conversa:** recados entre Pai e Mãe.
 - Os dois celulares se atualizam na hora; mensagem nova avisa no topo e conta
   na aba. Segue o modo claro/escuro do aparelho.
+- **Fotos** na Conversa (reduzidas no celular, bucket privado `fotos`).
+- **Notificações** no celular (Web Push): registro, compromisso ou mensagem
+  nova avisa o outro. No iPhone, só pelo app da Tela de Início.
 
 ## Como funciona
 
@@ -23,6 +26,17 @@ Cada pessoa tem o próprio login (e-mail e senha). O cadastro público fica
 desligado: contas novas só pelo painel do Supabase (Authentication → Add user,
 com `{"nome": "Pai"}` em *User metadata*). Quem não tem perfil não vê nada —
 ver `supabase/migrations/*_seguranca.sql`.
+
+## Notificações
+
+Gatilho `avisar_celulares` (pg_net) → Edge Function `notificar`
+(`supabase/functions/notificar`) → Web Push para os celulares em
+`assinaturas_push` de quem não criou. Segredos: `VAPID_PUBLICA`,
+`VAPID_PRIVADA` e `NOTIFICAR_SEGREDO` nos secrets das Edge Functions;
+`notificar_url` e `notificar_segredo` no Vault. As respostas da função ficam
+em `net._http_response` (`{"enviados": n, "falhas": [...]}`).
+
+Publicar a função: `npx supabase functions deploy notificar --no-verify-jwt --use-api`.
 
 ## Desenvolvimento
 

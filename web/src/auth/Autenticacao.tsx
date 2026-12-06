@@ -1,6 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { desativarNotificacoes } from '@/lib/notificacoes';
 import { supabase } from '@/lib/supabase';
 import type { Perfil } from '@/lib/tipos';
 
@@ -50,6 +51,8 @@ export function ProvedorAutenticacao({ children }: { children: ReactNode }) {
     erroPerfil: perfil.error,
     recarregarPerfil: () => void perfil.refetch(),
     sair: async () => {
+      // Quem sai deste celular não deve continuar recebendo os avisos da família.
+      await desativarNotificacoes().catch(() => {});
       await supabase.auth.signOut();
       queryClient.clear();
     },
