@@ -1,3 +1,19 @@
+node_modules/
+dist/
+.wrangler/
+
+# Segredos e configuração local
 .env
-__pycache__/
-*.pyc
+.env.*
+!.env.example
+!web/.env.production
+.segredos.local
+
+# Supabase CLI
+supabase/.branches
+supabase/.temp
+
+# Editores / sistema
+.vscode/
+.idea/
+.DS_Store

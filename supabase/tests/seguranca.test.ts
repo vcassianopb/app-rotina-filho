@@ -1,0 +1,143 @@
+import { describe, expect, it } from 'vitest';
+import { novoBanco, USUARIOS } from './banco';
+
+describe('perfis', () => {
+  it('nasce sozinho ao cadastrar o usuário, com o nome do cadastro', async () => {
+    const db = await novoBanco();
+    const perfis = await db.sql('select id, nome from public.perfis order by nome');
+    expect(perfis).toEqual([
+      { id: USUARIOS.mae, nome: 'Mãe' },
+      { id: USUARIOS.pai, nome: 'Pai' },
+    ]);
+  });
+
+  it('sem nome no cadastro, usa o começo do e-mail', async () => {
+    const db = await novoBanco();
+    await db.sql(`insert into auth.users (email) values ('vovo@familia.test')`);
+    const [p] = await db.sql(`select nome from public.perfis where nome = 'vovo'`);
+    expect(p).toBeDefined();
+  });
+});
+
+describe('quem não é da família não vê nada', () => {
+  it('sem login não lê nem grava', async () => {
+    const db = await novoBanco();
+    await db.registro();
+    for (const tabela of ['perfis', 'registros', 'eventos', 'mensagens']) {
+      await expect(db.como(null, `select * from public.${tabela}`)).rejects.toThrow(/permission denied/);
+    }
+    await expect(
+      db.como(null, `insert into public.mensagens (texto) values ('oi')`),
+    ).rejects.toThrow(/permission denied/);
+  });
+
+  it('logado mas sem perfil: listas vazias e não grava', async () => {
+    const db = await novoBanco();
+    await db.registro();
+    await db.como(USUARIOS.pai, `insert into public.mensagens (texto) values ('oi')`);
+    await db.como(USUARIOS.pai, `insert into public.eventos (titulo, data) values ('Vacina', '2026-12-10')`);
+
+    for (const tabela of ['perfis', 'registros', 'eventos', 'mensagens']) {
+      expect(await db.como(USUARIOS.estranho, `select * from public.${tabela}`)).toEqual([]);
+    }
+    await expect(db.registro({}, USUARIOS.estranho)).rejects.toThrow(/row-level security/);
+    await expect(
+      db.como(USUARIOS.estranho, `insert into public.mensagens (texto) values ('oi')`),
+    ).rejects.toThrow(/row-level security/);
+
+    const apagados = await db.como(USUARIOS.estranho, `delete from public.registros returning id`);
+    expect(apagados).toEqual([]);
+  });
+});
+
+describe('Pai e Mãe', () => {
+  it('veem e editam o que o outro registrou; o autor original fica', async () => {
+    const db = await novoBanco();
+    const r = await db.registro({ descricao: 'Papinha', quantidade: 'POUCO' });
+    expect(r.criado_por).toBe(USUARIOS.pai);
+
+    const [editado] = await db.como(
+      USUARIOS.mae,
+      `update public.registros set quantidade = 'MUITO', criado_por = $2 where id = $1 returning *`,
+      [r.id, USUARIOS.mae],
+    );
+    expect(editado.quantidade).toBe('MUITO');
+    expect(editado.criado_por).toBe(USUARIOS.pai);
+    expect(editado.alterado_por).toBe(USUARIOS.mae);
+    expect(editado.atualizado_em).not.toBeNull();
+
+    const apagados = await db.como(USUARIOS.mae, `delete from public.registros where id = $1 returning id`, [r.id]);
+    expect(apagados).toHaveLength(1);
+  });
+
+  it('não registram em nome do outro', async () => {
+    const db = await novoBanco();
+    await expect(db.registro({ criado_por: USUARIOS.mae }, USUARIOS.pai)).rejects.toThrow(/row-level security/);
+    await expect(
+      db.como(USUARIOS.pai, `insert into public.mensagens (texto, autor) values ('oi', $1)`, [USUARIOS.mae]),
+    ).rejects.toThrow(/row-level security/);
+  });
+
+  it('mensagem não pode ser alterada nem apagada', async () => {
+    const db = await novoBanco();
+    await db.como(USUARIOS.pai, `insert into public.mensagens (texto) values ('oi')`);
+    await expect(db.como(USUARIOS.pai, `update public.mensagens set texto = 'tchau'`)).rejects.toThrow(
+      /permission denied/,
+    );
+    await expect(db.como(USUARIOS.pai, `delete from public.mensagens`)).rejects.toThrow(/permission denied/);
+  });
+
+  it('não chamam as funções internas pela API', async () => {
+    const db = await novoBanco();
+    await expect(db.como(USUARIOS.pai, `select public.anotar_alteracao()`)).rejects.toThrow();
+    const [r] = await db.como(USUARIOS.pai, `select public.eh_da_familia() as ok`);
+    expect(r.ok).toBe(true);
+  });
+});
+
+describe('regras dos registros', () => {
+  it('quantidade só em refeição; fim só em sono', async () => {
+    const db = await novoBanco();
+    await expect(db.registro({ tipo: 'SONO', quantidade: 'POUCO' })).rejects.toThrow(/quantidade_so_em_refeicao/);
+    await expect(db.registro({ tipo: 'ATIVIDADE', fim: '2026-12-06T13:00:00-03:00' })).rejects.toThrow(
+      /fim_so_em_sono/,
+    );
+  });
+
+  it('sono atravessa a meia-noite, mas acaba depois de começar e dura até 24h', async () => {
+    const db = await novoBanco();
+    const noite = await db.registro({
+      tipo: 'SONO',
+      inicio: '2026-12-05T21:00:00-03:00',
+      fim: '2026-12-06T06:30:00-03:00',
+    });
+    expect(noite.id).toBeDefined();
+    await expect(
+      db.registro({ tipo: 'SONO', inicio: '2026-12-06T21:00:00-03:00', fim: '2026-12-06T06:00:00-03:00' }),
+    ).rejects.toThrow(/fim_depois_do_inicio/);
+    await expect(
+      db.registro({ tipo: 'SONO', inicio: '2026-12-04T21:00:00-03:00', fim: '2026-12-06T06:00:00-03:00' }),
+    ).rejects.toThrow(/sono_de_ate_24h/);
+  });
+
+  it('sono sem fim = ainda dormindo', async () => {
+    const db = await novoBanco();
+    const r = await db.registro({ tipo: 'SONO', descricao: 'Soneca' });
+    expect(r.fim).toBeNull();
+  });
+});
+
+describe('agenda', () => {
+  it('evento sem hora é do dia todo; título vazio não entra', async () => {
+    const db = await novoBanco();
+    const [e] = await db.como(
+      USUARIOS.mae,
+      `insert into public.eventos (titulo, data) values ('Aniversário da vovó', '2026-12-20') returning *`,
+    );
+    expect(e.hora).toBeNull();
+    expect(e.criado_por).toBe(USUARIOS.mae);
+    await expect(
+      db.como(USUARIOS.mae, `insert into public.eventos (titulo, data) values ('   ', '2026-12-20')`),
+    ).rejects.toThrow(/check/);
+  });
+});

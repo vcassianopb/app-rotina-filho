@@ -1,0 +1,26 @@
+{
+  "name": "rotina-filho",
+  "private": true,
+  "description": "Rotina do Filho — rotina, agenda e chat da família (app web para celular)",
+  "type": "module",
+  "workspaces": [
+    "web"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w web",
+    "build": "npm run build -w web",
+    "test": "npm run test:db && npm test -w web",
+    "test:db": "vitest run --root supabase/tests",
+    "deploy": "npm run build && wrangler deploy",
+    "supabase": "supabase"
+  },
+  "overrides": {
+    "vite": "7.3.6"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.5.8",
+    "supabase": "2.119.0",
+    "vitest": "5.0.3",
+    "wrangler": "4.147.0"
+  }
+}

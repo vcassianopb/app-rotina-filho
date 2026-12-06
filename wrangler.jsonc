@@ -1,0 +1,12 @@
+// Publicação no Cloudflare (Workers com arquivos estáticos — plano gratuito).
+// "npm run deploy" gera o app e publica.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "rotina-filho",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./web/dist",
+    // App de uma página só: qualquer endereço (/agenda, /chat...) abre o index.html
+    "not_found_handling": "single-page-application"
+  }
+}

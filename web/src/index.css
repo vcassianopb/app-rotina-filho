@@ -1,0 +1,209 @@
+@import "tailwindcss";
+
+/*
+ * Cores do app. Seguem o tema do celular: claro de dia, escuro se o
+ * aparelho estiver no modo escuro.
+ */
+:root {
+  --fundo: #f6f5fb;
+  --cartao: #ffffff;
+  --cartao-elevado: #ffffff;
+  --borda: #e7e5f0;
+  --tinta: #17161f;
+  --tinta-suave: #66647a;
+
+  --marca: #5b4fd6;
+  --marca-escura: #4a3fc0;
+  --marca-clara: #eeecfc;
+
+  --refeicao: #e8672f;
+  --refeicao-clara: #fdeee6;
+  --refeicao-botao: #e8672f;
+  --sono-botao: #6656e0;
+  --atividade-botao: #12946f;
+  --sono: #6656e0;
+  --sono-clara: #eeebfd;
+  --atividade: #12946f;
+  --atividade-clara: #e2f5ee;
+  --agenda: #c48a00;
+  --agenda-clara: #fcf3da;
+
+  --perigo: #c8362f;
+  --perigo-clara: #fbeaea;
+
+  --bolha-minha: #5b4fd6;
+  --bolha-outro: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fundo: #0f0f14;
+    --cartao: #1a1a22;
+    --cartao-elevado: #22222c;
+    --borda: #2c2b37;
+    --tinta: #f2f1f8;
+    --tinta-suave: #a3a1b5;
+
+    --marca: #8d82ff;
+    --marca-escura: #7a6ef5;
+    --marca-clara: #272449;
+
+    --refeicao: #ff8a5b;
+    --refeicao-clara: #36231a;
+    --refeicao-botao: #e0622c;
+    --sono-botao: #6253dc;
+    --atividade-botao: #0f8a67;
+    --sono: #a399ff;
+    --sono-clara: #262347;
+    --atividade: #3fd3a6;
+    --atividade-clara: #15302a;
+    --agenda: #f4c14b;
+    --agenda-clara: #332a12;
+
+    --perigo: #ff6b62;
+    --perigo-clara: #3a1c1b;
+
+    --bolha-minha: #6d61ee;
+    --bolha-outro: #22222c;
+  }
+}
+
+@theme inline {
+  --font-sans: ui-rounded, -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "Segoe UI", Roboto, "Helvetica Neue",
+    Arial, sans-serif;
+
+  --color-fundo: var(--fundo);
+  --color-cartao: var(--cartao);
+  --color-cartao-elevado: var(--cartao-elevado);
+  --color-borda: var(--borda);
+  --color-tinta: var(--tinta);
+  --color-tinta-suave: var(--tinta-suave);
+
+  --color-marca: var(--marca);
+  --color-marca-escura: var(--marca-escura);
+  --color-marca-clara: var(--marca-clara);
+
+  --color-refeicao: var(--refeicao);
+  --color-refeicao-clara: var(--refeicao-clara);
+  --color-refeicao-botao: var(--refeicao-botao);
+  --color-sono-botao: var(--sono-botao);
+  --color-atividade-botao: var(--atividade-botao);
+  --color-sono: var(--sono);
+  --color-sono-clara: var(--sono-clara);
+  --color-atividade: var(--atividade);
+  --color-atividade-clara: var(--atividade-clara);
+  --color-agenda: var(--agenda);
+  --color-agenda-clara: var(--agenda-clara);
+
+  --color-perigo: var(--perigo);
+  --color-perigo-clara: var(--perigo-clara);
+
+  --color-bolha-minha: var(--bolha-minha);
+  --color-bolha-outro: var(--bolha-outro);
+}
+
+/*
+ * Medidas do layout no celular. A área visível (--vv-*) acompanha o teclado:
+ * é atualizada por useTeclado().
+ */
+:root {
+  --topo: calc(3.75rem + env(safe-area-inset-top));
+  --abas: calc(4rem + env(safe-area-inset-bottom));
+  --vv-topo: 0px;
+  --vv-altura: 100dvh;
+  --vv-base: 0px;
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    overscroll-behavior-y: none;
+  }
+
+  body {
+    @apply bg-fundo text-tinta antialiased;
+  }
+
+  /* Campos com 16px: abaixo disso o iPhone dá zoom ao tocar */
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  /* No celular, botões não ficam "presos" com cor de hover depois do toque */
+  button {
+    touch-action: manipulation;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-marca;
+  }
+
+  /* Campos nativos de data/hora seguem o tema claro/escuro */
+  input[type="date"],
+  input[type="time"] {
+    color-scheme: light dark;
+  }
+}
+
+@layer utilities {
+  .pressionar {
+    @apply transition-transform duration-100 active:scale-[0.97];
+  }
+}
+
+/* Animação do painel que sobe de baixo */
+@keyframes subir {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+@keyframes descer {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(100%);
+  }
+}
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes sumir {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.painel[data-state="open"] {
+  animation: subir 260ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.painel[data-state="closed"] {
+  animation: descer 200ms ease-in;
+}
+.veu[data-state="open"] {
+  animation: aparecer 200ms ease-out;
+}
+.veu[data-state="closed"] {
+  animation: sumir 200ms ease-in;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .painel,
+  .veu {
+    animation: none !important;
+  }
+}
