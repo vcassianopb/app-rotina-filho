@@ -23,15 +23,24 @@ const instalado =
 // ── Estado compartilhado (menu da conta e aviso na Rotina) ─────────────────
 
 let estado: EstadoNotificacoes = 'carregando';
+/** Detalhe técnico de por que está indisponível (aparece no menu da conta). */
+export let motivoNotificacoes = '';
 const ouvintes = new Set<() => void>();
-function definir(novo: EstadoNotificacoes) {
+function definir(novo: EstadoNotificacoes, motivo = '') {
   estado = novo;
+  motivoNotificacoes = motivo;
   ouvintes.forEach((f) => f());
 }
 
-async function registroDoServiceWorker() {
+/** Espera o service worker ficar pronto (até 10 s; no 1º acesso ele ainda está instalando). */
+async function registroDoServiceWorker(): Promise<ServiceWorkerRegistration | undefined> {
   if (!('serviceWorker' in navigator)) return undefined;
-  return navigator.serviceWorker.getRegistration();
+  const existente = await navigator.serviceWorker.getRegistration();
+  if (existente?.active) return existente;
+  return Promise.race([
+    navigator.serviceWorker.ready,
+    new Promise<undefined>((ok) => setTimeout(() => ok(undefined), 10_000)),
+  ]);
 }
 
 function nomeDoAparelho(): string {
@@ -56,11 +65,12 @@ let conferido = false;
 /** Descobre o estado atual; se já estiver ligado, confirma a assinatura no banco. */
 async function conferir() {
   if (ehIPhone && !instalado) return definir('instalar');
-  if (!CHAVE_PUBLICA || !('PushManager' in window) || !('Notification' in window)) return definir('sem-suporte');
+  if (!CHAVE_PUBLICA) return definir('sem-suporte', 'chave de notificações ausente');
+  if (!('PushManager' in window) || !('Notification' in window)) return definir('sem-suporte', 'sem PushManager/Notification');
   if (Notification.permission === 'denied') return definir('bloqueado');
 
   const registro = await registroDoServiceWorker();
-  if (!registro) return definir('sem-suporte'); // ex.: modo de desenvolvimento
+  if (!registro) return definir('sem-suporte', 'o app ainda não terminou de instalar; feche e abra de novo'); // ou modo de desenvolvimento
   const assinatura = await registro.pushManager.getSubscription();
   if (assinatura && Notification.permission === 'granted') {
     definir('ligado');
@@ -119,7 +129,7 @@ export function useNotificacoes(): EstadoNotificacoes {
     () => estado,
   );
   useEffect(() => {
-    void conferir().catch(() => definir('sem-suporte'));
+    void conferir().catch((e) => definir('sem-suporte', String((e as Error)?.message ?? e)));
     // Volta dos Ajustes do celular com a permissão mudada
     const aoVoltar = () => document.visibilityState === 'visible' && void conferir().catch(() => {});
     document.addEventListener('visibilitychange', aoVoltar);

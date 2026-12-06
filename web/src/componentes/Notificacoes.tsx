@@ -6,6 +6,7 @@ import {
   ativarNotificacoes,
   desativarNotificacoes,
   ehIPhone,
+  motivoNotificacoes,
   useNotificacoes,
   type EstadoNotificacoes,
 } from '@/lib/notificacoes';
@@ -62,6 +63,7 @@ export function OpcaoNotificacoes() {
       )}
       <p className="px-1 text-xs text-tinta-suave">
         {EXPLICACAO[estado] ?? 'Avisa quando o outro registrar algo, marcar na agenda ou mandar mensagem.'}
+        {estado === 'sem-suporte' && motivoNotificacoes && ` (${motivoNotificacoes})`}
       </p>
     </div>
   );
@@ -75,6 +77,17 @@ export function ConviteNotificacoes() {
   const { ocupado, alternar } = useAlternar();
   const [dispensado, setDispensado] = useState(() => localStorage.getItem(CHAVE_DISPENSADO) === '1');
 
+  if (estado === 'instalar') {
+    return (
+      <div className="flex items-start gap-3 rounded-2xl border border-marca/25 bg-marca-clara px-3.5 py-3">
+        <BellRing className="mt-0.5 size-5 shrink-0 text-marca" aria-hidden />
+        <p className="text-sm text-tinta-suave">
+          <span className="font-semibold text-tinta">Quer notificações?</span> No iPhone elas só funcionam no app da
+          Tela de Início: abra o Rotina pelo ícone dele, não pelo Safari.
+        </p>
+      </div>
+    );
+  }
   if (estado !== 'desligado' || dispensado) return null;
 
   return (

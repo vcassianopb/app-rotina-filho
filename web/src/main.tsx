@@ -7,11 +7,14 @@ import { Toaster } from 'sonner';
 import { ProvedorAutenticacao } from '@/auth/Autenticacao';
 import { ExigeLogin } from '@/auth/ExigeLogin';
 import { Layout } from '@/layout/Layout';
+import { iniciarAtualizacao } from '@/lib/atualizacao';
 import { supabaseConfigurado } from '@/lib/supabase';
 import { PaginaAgenda } from '@/paginas/agenda/Agenda';
 import { PaginaChat } from '@/paginas/chat/Chat';
 import { PaginaLogin } from '@/paginas/Login';
 import { PaginaRotina } from '@/paginas/rotina/Rotina';
+
+iniciarAtualizacao();
 
 const queryClient = new QueryClient({
   defaultOptions: {

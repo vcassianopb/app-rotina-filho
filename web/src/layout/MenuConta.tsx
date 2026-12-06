@@ -69,6 +69,7 @@ export function MenuConta() {
               <LogOut className="size-5" aria-hidden />
               Sair deste celular
             </Botao>
+            <p className="mt-2 text-center text-[11px] text-tinta-suave/70">Versão de {__VERSAO__}</p>
           </div>
         )}
       </Dialogo>
