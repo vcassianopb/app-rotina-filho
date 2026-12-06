@@ -141,3 +141,66 @@ describe('agenda', () => {
     ).rejects.toThrow(/check/);
   });
 });
+
+describe('fotos na conversa', () => {
+  const foto = (dono: string) => `${dono}/abc.jpg`;
+
+  it('mensagem só com foto, ou com foto e legenda; vazia não entra', async () => {
+    const db = await novoBanco();
+    const [m] = await db.como(
+      USUARIOS.mae,
+      `insert into public.mensagens (foto, foto_largura, foto_altura) values ($1, 1200, 1600) returning *`,
+      [foto(USUARIOS.mae)],
+    );
+    expect(m.texto).toBeNull();
+    await db.como(USUARIOS.mae, `insert into public.mensagens (texto, foto) values ('Olha ele!', $1)`, [
+      foto(USUARIOS.mae),
+    ]);
+    await expect(db.como(USUARIOS.mae, `insert into public.mensagens (texto) values (null)`)).rejects.toThrow(
+      /texto_ou_foto/,
+    );
+    await expect(db.como(USUARIOS.mae, `insert into public.mensagens (texto) values ('  ')`)).rejects.toThrow(
+      /texto_valido/,
+    );
+  });
+
+  it('não aponta para foto da pasta do outro', async () => {
+    const db = await novoBanco();
+    await expect(
+      db.como(USUARIOS.pai, `insert into public.mensagens (foto) values ($1)`, [foto(USUARIOS.mae)]),
+    ).rejects.toThrow(/row-level security/);
+  });
+
+  it('arquivos: família envia na própria pasta e vê tudo; estranho não', async () => {
+    const db = await novoBanco();
+    await db.como(USUARIOS.pai, `insert into storage.objects (bucket_id, name) values ('fotos', $1)`, [
+      foto(USUARIOS.pai),
+    ]);
+    await expect(
+      db.como(USUARIOS.pai, `insert into storage.objects (bucket_id, name) values ('fotos', $1)`, [
+        foto(USUARIOS.mae),
+      ]),
+    ).rejects.toThrow(/row-level security/);
+    await expect(
+      db.como(USUARIOS.estranho, `insert into storage.objects (bucket_id, name) values ('fotos', $1)`, [
+        foto(USUARIOS.estranho),
+      ]),
+    ).rejects.toThrow(/row-level security/);
+
+    expect(await db.como(USUARIOS.mae, `select name from storage.objects`)).toHaveLength(1);
+    expect(await db.como(USUARIOS.estranho, `select name from storage.objects`)).toEqual([]);
+    expect(await db.como(null, `select name from storage.objects`)).toEqual([]);
+
+    // Ninguém apaga nem troca foto pela API
+    expect(await db.como(USUARIOS.pai, `delete from storage.objects returning id`)).toEqual([]);
+    expect(await db.como(USUARIOS.pai, `update storage.objects set name = 'x' returning id`)).toEqual([]);
+  });
+
+  it('o bucket é privado e só aceita imagem até 5 MB', async () => {
+    const db = await novoBanco();
+    const [b] = await db.sql(`select * from storage.buckets where id = 'fotos'`);
+    expect(b.public).toBe(false);
+    expect(Number(b.file_size_limit)).toBe(5 * 1024 * 1024);
+    expect(b.allowed_mime_types).toContain('image/jpeg');
+  });
+});

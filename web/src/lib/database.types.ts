@@ -1,308 +1,291 @@
-export type Json =
-  | string
-  | number
-  | boolean
-  | null
-  | { [key: string]: Json | undefined }
-  | Json[]
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "17.1"
-  }
+    PostgrestVersion: "17.1";
+  };
   public: {
     Tables: {
       eventos: {
         Row: {
-          alterado_por: string | null
-          atualizado_em: string | null
-          criado_em: string
-          criado_por: string | null
-          data: string
-          hora: string | null
-          id: number
-          observacao: string | null
-          titulo: string
-        }
-        ComputedFields: never
+          alterado_por: string | null;
+          atualizado_em: string | null;
+          criado_em: string;
+          criado_por: string | null;
+          data: string;
+          hora: string | null;
+          id: number;
+          observacao: string | null;
+          titulo: string;
+        };
+        ComputedFields: never;
         Insert: {
-          alterado_por?: string | null
-          atualizado_em?: string | null
-          criado_em?: string
-          criado_por?: string | null
-          data: string
-          hora?: string | null
-          id?: never
-          observacao?: string | null
-          titulo: string
-        }
+          alterado_por?: string | null;
+          atualizado_em?: string | null;
+          criado_em?: string;
+          criado_por?: string | null;
+          data: string;
+          hora?: string | null;
+          id?: never;
+          observacao?: string | null;
+          titulo: string;
+        };
         Update: {
-          alterado_por?: string | null
-          atualizado_em?: string | null
-          criado_em?: string
-          criado_por?: string | null
-          data?: string
-          hora?: string | null
-          id?: never
-          observacao?: string | null
-          titulo?: string
-        }
+          alterado_por?: string | null;
+          atualizado_em?: string | null;
+          criado_em?: string;
+          criado_por?: string | null;
+          data?: string;
+          hora?: string | null;
+          id?: never;
+          observacao?: string | null;
+          titulo?: string;
+        };
         Relationships: [
           {
-            foreignKeyName: "eventos_alterado_por_fkey"
-            columns: ["alterado_por"]
-            isOneToOne: false
-            referencedRelation: "perfis"
-            referencedColumns: ["id"]
+            foreignKeyName: "eventos_alterado_por_fkey";
+            columns: ["alterado_por"];
+            isOneToOne: false;
+            referencedRelation: "perfis";
+            referencedColumns: ["id"];
           },
           {
-            foreignKeyName: "eventos_criado_por_fkey"
-            columns: ["criado_por"]
-            isOneToOne: false
-            referencedRelation: "perfis"
-            referencedColumns: ["id"]
+            foreignKeyName: "eventos_criado_por_fkey";
+            columns: ["criado_por"];
+            isOneToOne: false;
+            referencedRelation: "perfis";
+            referencedColumns: ["id"];
           },
-        ]
-      }
+        ];
+      };
       mensagens: {
         Row: {
-          autor: string | null
-          criado_em: string
-          id: number
-          texto: string
-        }
-        ComputedFields: never
+          autor: string | null;
+          criado_em: string;
+          foto: string | null;
+          foto_altura: number | null;
+          foto_largura: number | null;
+          id: number;
+          texto: string | null;
+        };
+        ComputedFields: never;
         Insert: {
-          autor?: string | null
-          criado_em?: string
-          id?: never
-          texto: string
-        }
+          autor?: string | null;
+          criado_em?: string;
+          foto?: string | null;
+          foto_altura?: number | null;
+          foto_largura?: number | null;
+          id?: never;
+          texto?: string | null;
+        };
         Update: {
-          autor?: string | null
-          criado_em?: string
-          id?: never
-          texto?: string
-        }
+          autor?: string | null;
+          criado_em?: string;
+          foto?: string | null;
+          foto_altura?: number | null;
+          foto_largura?: number | null;
+          id?: never;
+          texto?: string | null;
+        };
         Relationships: [
           {
-            foreignKeyName: "mensagens_autor_fkey"
-            columns: ["autor"]
-            isOneToOne: false
-            referencedRelation: "perfis"
-            referencedColumns: ["id"]
+            foreignKeyName: "mensagens_autor_fkey";
+            columns: ["autor"];
+            isOneToOne: false;
+            referencedRelation: "perfis";
+            referencedColumns: ["id"];
           },
-        ]
-      }
+        ];
+      };
       perfis: {
         Row: {
-          criado_em: string
-          id: string
-          nome: string
-        }
-        ComputedFields: never
+          criado_em: string;
+          id: string;
+          nome: string;
+        };
+        ComputedFields: never;
         Insert: {
-          criado_em?: string
-          id: string
-          nome: string
-        }
+          criado_em?: string;
+          id: string;
+          nome: string;
+        };
         Update: {
-          criado_em?: string
-          id?: string
-          nome?: string
-        }
-        Relationships: []
-      }
+          criado_em?: string;
+          id?: string;
+          nome?: string;
+        };
+        Relationships: [];
+      };
       registros: {
         Row: {
-          alterado_por: string | null
-          atualizado_em: string | null
-          criado_em: string
-          criado_por: string | null
-          descricao: string | null
-          fim: string | null
-          id: number
-          inicio: string
-          quantidade: Database["public"]["Enums"]["quantidade_refeicao"] | null
-          tipo: Database["public"]["Enums"]["tipo_registro"]
-        }
-        ComputedFields: never
+          alterado_por: string | null;
+          atualizado_em: string | null;
+          criado_em: string;
+          criado_por: string | null;
+          descricao: string | null;
+          fim: string | null;
+          id: number;
+          inicio: string;
+          quantidade: Database["public"]["Enums"]["quantidade_refeicao"] | null;
+          tipo: Database["public"]["Enums"]["tipo_registro"];
+        };
+        ComputedFields: never;
         Insert: {
-          alterado_por?: string | null
-          atualizado_em?: string | null
-          criado_em?: string
-          criado_por?: string | null
-          descricao?: string | null
-          fim?: string | null
-          id?: never
-          inicio: string
-          quantidade?: Database["public"]["Enums"]["quantidade_refeicao"] | null
-          tipo: Database["public"]["Enums"]["tipo_registro"]
-        }
+          alterado_por?: string | null;
+          atualizado_em?: string | null;
+          criado_em?: string;
+          criado_por?: string | null;
+          descricao?: string | null;
+          fim?: string | null;
+          id?: never;
+          inicio: string;
+          quantidade?: Database["public"]["Enums"]["quantidade_refeicao"] | null;
+          tipo: Database["public"]["Enums"]["tipo_registro"];
+        };
         Update: {
-          alterado_por?: string | null
-          atualizado_em?: string | null
-          criado_em?: string
-          criado_por?: string | null
-          descricao?: string | null
-          fim?: string | null
-          id?: never
-          inicio?: string
-          quantidade?: Database["public"]["Enums"]["quantidade_refeicao"] | null
-          tipo?: Database["public"]["Enums"]["tipo_registro"]
-        }
+          alterado_por?: string | null;
+          atualizado_em?: string | null;
+          criado_em?: string;
+          criado_por?: string | null;
+          descricao?: string | null;
+          fim?: string | null;
+          id?: never;
+          inicio?: string;
+          quantidade?: Database["public"]["Enums"]["quantidade_refeicao"] | null;
+          tipo?: Database["public"]["Enums"]["tipo_registro"];
+        };
         Relationships: [
           {
-            foreignKeyName: "registros_alterado_por_fkey"
-            columns: ["alterado_por"]
-            isOneToOne: false
-            referencedRelation: "perfis"
-            referencedColumns: ["id"]
+            foreignKeyName: "registros_alterado_por_fkey";
+            columns: ["alterado_por"];
+            isOneToOne: false;
+            referencedRelation: "perfis";
+            referencedColumns: ["id"];
           },
           {
-            foreignKeyName: "registros_criado_por_fkey"
-            columns: ["criado_por"]
-            isOneToOne: false
-            referencedRelation: "perfis"
-            referencedColumns: ["id"]
+            foreignKeyName: "registros_criado_por_fkey";
+            columns: ["criado_por"];
+            isOneToOne: false;
+            referencedRelation: "perfis";
+            referencedColumns: ["id"];
           },
-        ]
-      }
-    }
+        ];
+      };
+    };
     Views: {
-      [_ in never]: never
-    }
+      [_ in never]: never;
+    };
     Functions: {
-      eh_da_familia: { Args: Record<PropertyKey, never>; Returns: boolean }
-    }
+      eh_da_familia: { Args: Record<PropertyKey, never>; Returns: boolean };
+    };
     Enums: {
-      quantidade_refeicao: "POUCO" | "REGULAR" | "MUITO"
-      tipo_registro: "REFEICAO" | "SONO" | "ATIVIDADE"
-    }
+      quantidade_refeicao: "POUCO" | "REGULAR" | "MUITO";
+      tipo_registro: "REFEICAO" | "SONO" | "ATIVIDADE";
+    };
     CompositeTypes: {
-      [_ in never]: never
-    }
-  }
-}
+      [_ in never]: never;
+    };
+  };
+};
 
-type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">;
 
-type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">];
 
 export type Tables<
   DefaultSchemaTableNameOrOptions extends
-    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
-    | { schema: keyof DatabaseWithoutInternals },
+    keyof (DefaultSchema["Tables"] & DefaultSchema["Views"]) | { schema: keyof DatabaseWithoutInternals },
   TableName extends (DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof DatabaseWithoutInternals;
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
     : never) = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
       DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
-      Row: infer R
+      Row: infer R;
     }
     ? R
     : never
-  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])
-    ? (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
-        Row: infer R
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R;
       }
       ? R
       : never
-    : never
+    : never;
 
 export type TablesInsert<
-  DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
+  DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
   TableName extends (DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
     : never) = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
-      Insert: infer I
+      Insert: infer I;
     }
     ? I
     : never
   : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
     ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
-        Insert: infer I
+        Insert: infer I;
       }
       ? I
       : never
-    : never
+    : never;
 
 export type TablesUpdate<
-  DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
+  DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
   TableName extends (DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
     : never) = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
-      Update: infer U
+      Update: infer U;
     }
     ? U
     : never
   : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
     ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
-        Update: infer U
+        Update: infer U;
       }
       ? U
       : never
-    : never
+    : never;
 
 export type Enums<
-  DefaultSchemaEnumNameOrOptions extends
-    | keyof DefaultSchema["Enums"]
-    | { schema: keyof DatabaseWithoutInternals },
+  DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
   EnumName extends (DefaultSchemaEnumNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
     : never) = never,
-> = DefaultSchemaEnumNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
   : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
     ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
-    : never
+    : never;
 
 export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
-    | keyof DefaultSchema["CompositeTypes"]
-    | { schema: keyof DatabaseWithoutInternals },
+    keyof DefaultSchema["CompositeTypes"] | { schema: keyof DatabaseWithoutInternals },
   CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
     : never) = never,
-> = PublicCompositeTypeNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
   : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
     ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
-    : never
+    : never;
 
 export const Constants = {
   public: {
@@ -311,4 +294,4 @@ export const Constants = {
       tipo_registro: ["REFEICAO", "SONO", "ATIVIDADE"],
     },
   },
-} as const
+} as const;

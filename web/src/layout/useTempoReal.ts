@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { CHAVES } from '@/lib/consultas';
+import { resumoMensagem } from '@/lib/fotos';
 import { supabase } from '@/lib/supabase';
 import type { Mensagem, Perfil } from '@/lib/tipos';
 
@@ -33,7 +34,7 @@ export function useTempoReal(meuId: string, perfis: Map<string, Perfil> | undefi
           const nome = contexto.current.perfis?.get(m.autor)?.nome ?? 'Nova mensagem';
           toast(nome, {
             id: 'mensagem-nova',
-            description: m.texto.length > 90 ? `${m.texto.slice(0, 90)}…` : m.texto,
+            description: resumir(resumoMensagem(m)),
             action: { label: 'Abrir', onClick: () => contexto.current.navegar('/chat') },
           });
         }
@@ -45,3 +46,5 @@ export function useTempoReal(meuId: string, perfis: Map<string, Perfil> | undefi
     };
   }, [queryClient, meuId]);
 }
+
+const resumir = (texto: string) => (texto.length > 90 ? `${texto.slice(0, 90)}…` : texto);
