@@ -2,12 +2,14 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { CalendarDays, Trash2 } from 'lucide-react';
 import { useRef, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
+import { useAutenticacao } from '@/auth/Autenticacao';
 import { Botao } from '@/componentes/ui/Botao';
 import { Campo, CampoTexto } from '@/componentes/ui/Campo';
 import { Confirmacao } from '@/componentes/ui/Confirmacao';
 import { Dialogo } from '@/componentes/ui/Dialogo';
 import { Interruptor } from '@/componentes/ui/Interruptor';
 import { CHAVES } from '@/lib/consultas';
+import { AvisoSoAutor } from '@/paginas/rotina/FormRegistro';
 import { hoje, horaCurta } from '@/lib/datas';
 import { mensagemDeErro } from '@/lib/erros';
 import { supabase } from '@/lib/supabase';
@@ -17,27 +19,45 @@ import type { Evento } from '@/lib/tipos';
 export type AlvoEvento = { evento?: Evento } | null;
 
 export function FormEvento({ alvo, aoFechar }: { alvo: AlvoEvento; aoFechar: () => void }) {
+  const { perfil } = useAutenticacao();
   const ultimo = useRef(alvo);
   if (alvo) ultimo.current = alvo;
   const atual = alvo ?? ultimo.current;
+  // Compromisso do outro abre só para consulta
+  const somenteLeitura = Boolean(atual?.evento && atual.evento.criado_por !== perfil?.id);
 
   return (
     <Dialogo
       aberto={alvo !== null}
       aoMudar={(a) => !a && aoFechar()}
-      titulo={atual?.evento ? 'Editar compromisso' : 'Novo compromisso'}
+      titulo={somenteLeitura ? 'Compromisso' : atual?.evento ? 'Editar compromisso' : 'Novo compromisso'}
       icone={
         <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-agenda-clara text-agenda">
           <CalendarDays className="size-5" aria-hidden />
         </span>
       }
     >
-      {atual && <Formulario key={atual.evento?.id ?? 'novo'} evento={atual.evento} aoFechar={aoFechar} />}
+      {atual && (
+        <Formulario
+          key={atual.evento?.id ?? 'novo'}
+          evento={atual.evento}
+          aoFechar={aoFechar}
+          somenteLeitura={somenteLeitura}
+        />
+      )}
     </Dialogo>
   );
 }
 
-function Formulario({ evento, aoFechar }: { evento?: Evento; aoFechar: () => void }) {
+function Formulario({
+  evento,
+  aoFechar,
+  somenteLeitura,
+}: {
+  evento?: Evento;
+  aoFechar: () => void;
+  somenteLeitura: boolean;
+}) {
   const queryClient = useQueryClient();
   const [titulo, setTitulo] = useState(evento?.titulo ?? '');
   const [data, setData] = useState(evento?.data ?? hoje());
@@ -98,27 +118,31 @@ function Formulario({ evento, aoFechar }: { evento?: Evento; aoFechar: () => voi
 
   return (
     <form onSubmit={enviar} className="mt-5 flex flex-col gap-4" noValidate>
-      <Campo
-        rotulo="O quê?"
-        placeholder="Ex.: consulta no pediatra, vacina"
-        value={titulo}
-        onChange={(e) => setTitulo(e.target.value)}
-        maxLength={120}
-        enterKeyHint="done"
-      />
-      <div className="grid grid-cols-2 gap-3">
-        <Campo rotulo="Dia" type="date" value={data} onChange={(e) => setData(e.target.value)} />
-        {!diaTodo && <Campo rotulo="Hora" type="time" value={hora} onChange={(e) => setHora(e.target.value)} />}
-      </div>
-      <Interruptor rotulo="Dia todo (sem hora)" ligado={diaTodo} aoMudar={setDiaTodo} />
-      <CampoTexto
-        rotulo="Observação (opcional)"
-        placeholder="Ex.: levar a caderneta de vacinação"
-        value={observacao}
-        onChange={(e) => setObservacao(e.target.value)}
-        maxLength={500}
-        rows={2}
-      />
+      <fieldset disabled={somenteLeitura} className="flex min-w-0 flex-col gap-4">
+        <Campo
+          rotulo="O quê?"
+          placeholder="Ex.: consulta no pediatra, vacina"
+          value={titulo}
+          onChange={(e) => setTitulo(e.target.value)}
+          maxLength={120}
+          enterKeyHint="done"
+        />
+        <div className="grid grid-cols-2 gap-3">
+          <Campo rotulo="Dia" type="date" value={data} onChange={(e) => setData(e.target.value)} />
+          {!diaTodo && <Campo rotulo="Hora" type="time" value={hora} onChange={(e) => setHora(e.target.value)} />}
+        </div>
+        <Interruptor rotulo="Dia todo (sem hora)" ligado={diaTodo} aoMudar={setDiaTodo} />
+        <CampoTexto
+          rotulo="Observação (opcional)"
+          placeholder="Ex.: levar a caderneta de vacinação"
+          value={observacao}
+          onChange={(e) => setObservacao(e.target.value)}
+          maxLength={500}
+          rows={2}
+        />
+      </fieldset>
+
+      {somenteLeitura && evento && <AvisoSoAutor idAutor={evento.criado_por} oQue="marcou" />}
 
       {erro && (
         <p role="alert" className="rounded-xl bg-perigo-clara px-3.5 py-2.5 text-sm text-perigo">
@@ -126,11 +150,13 @@ function Formulario({ evento, aoFechar }: { evento?: Evento; aoFechar: () => voi
         </p>
       )}
 
-      <Botao type="submit" tamanho="grande" carregando={salvar.isPending} disabled={!podeSalvar} className="mt-1">
-        {evento ? 'Salvar alteração' : 'Colocar na agenda'}
-      </Botao>
+      {!somenteLeitura && (
+        <Botao type="submit" tamanho="grande" carregando={salvar.isPending} disabled={!podeSalvar} className="mt-1">
+          {evento ? 'Salvar alteração' : 'Colocar na agenda'}
+        </Botao>
+      )}
 
-      {evento && (
+      {evento && !somenteLeitura && (
         <Botao variante="perigoSuave" onClick={() => setConfirmarExclusao(true)}>
           <Trash2 className="size-4" aria-hidden />
           Excluir compromisso

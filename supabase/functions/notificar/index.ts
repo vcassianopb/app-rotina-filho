@@ -25,6 +25,10 @@ Deno.serve(async (req) => {
   const autorId: string | null = tabela === 'mensagens' ? registro.autor : registro.criado_por;
   if (!autorId) return Response.json({ enviados: 0 });
 
+  // Contas de teste (e-mail @….invalid) nunca notificam os celulares da família.
+  const { data: usuario } = await db.auth.admin.getUserById(autorId);
+  if (usuario.user?.email?.endsWith('.invalid')) return Response.json({ enviados: 0, teste: true });
+
   const { data: autor } = await db.from('perfis').select('nome').eq('id', autorId).maybeSingle();
   const aviso = montarAviso(tabela, registro, autor?.nome ?? 'Alguém');
   if (!aviso) return Response.json({ enviados: 0 });

@@ -51,23 +51,51 @@ describe('quem não é da família não vê nada', () => {
 });
 
 describe('Pai e Mãe', () => {
-  it('veem e editam o que o outro registrou; o autor original fica', async () => {
+  it('veem o que o outro registrou, mas só quem criou edita ou exclui', async () => {
     const db = await novoBanco();
     const r = await db.registro({ descricao: 'Papinha', quantidade: 'POUCO' });
     expect(r.criado_por).toBe(USUARIOS.pai);
+    expect(await db.como(USUARIOS.mae, `select id from public.registros`)).toHaveLength(1);
 
-    const [editado] = await db.como(
+    // Mãe não altera nem apaga o registro do Pai
+    const alterados = await db.como(
       USUARIOS.mae,
+      `update public.registros set quantidade = 'MUITO' where id = $1 returning id`,
+      [r.id],
+    );
+    expect(alterados).toEqual([]);
+    expect(await db.como(USUARIOS.mae, `delete from public.registros where id = $1 returning id`, [r.id])).toEqual([]);
+    const [intacto] = await db.sql(`select quantidade from public.registros where id = $1`, [r.id]);
+    expect(intacto.quantidade).toBe('POUCO');
+
+    // Pai altera o próprio; não consegue passar o registro para o nome da Mãe
+    const [editado] = await db.como(
+      USUARIOS.pai,
       `update public.registros set quantidade = 'MUITO', criado_por = $2 where id = $1 returning *`,
       [r.id, USUARIOS.mae],
     );
     expect(editado.quantidade).toBe('MUITO');
     expect(editado.criado_por).toBe(USUARIOS.pai);
-    expect(editado.alterado_por).toBe(USUARIOS.mae);
+    expect(editado.alterado_por).toBe(USUARIOS.pai);
     expect(editado.atualizado_em).not.toBeNull();
 
-    const apagados = await db.como(USUARIOS.mae, `delete from public.registros where id = $1 returning id`, [r.id]);
-    expect(apagados).toHaveLength(1);
+    expect(await db.como(USUARIOS.pai, `delete from public.registros where id = $1 returning id`, [r.id])).toHaveLength(1);
+  });
+
+  it('agenda: só quem marcou edita ou exclui o compromisso', async () => {
+    const db = await novoBanco();
+    const [e] = await db.como(
+      USUARIOS.mae,
+      `insert into public.eventos (titulo, data) values ('Pediatra', '2026-12-11') returning id`,
+    );
+    expect(
+      await db.como(USUARIOS.pai, `update public.eventos set titulo = 'Outro' where id = $1 returning id`, [e.id]),
+    ).toEqual([]);
+    expect(await db.como(USUARIOS.pai, `delete from public.eventos where id = $1 returning id`, [e.id])).toEqual([]);
+    expect(
+      await db.como(USUARIOS.mae, `update public.eventos set titulo = 'Pediatra 10h' where id = $1 returning id`, [e.id]),
+    ).toHaveLength(1);
+    expect(await db.como(USUARIOS.mae, `delete from public.eventos where id = $1 returning id`, [e.id])).toHaveLength(1);
   });
 
   it('não registram em nome do outro', async () => {
